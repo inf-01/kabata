@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KABATA — Arcade de Campo</title>
+    <link rel="icon" type="image/png" href="assets/Logo kabata favicon.png">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body { background-color: #0b0705; color: #fff; overflow: hidden; }
+        .arcade-container { 
+            display: grid; 
+            grid-template-columns: 320px 1fr; 
+            gap: 24px; 
+            height: 100vh; 
+            padding: 24px; 
+            box-sizing: border-box;
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+        
+        /* Game Canvas Container */
+        .canvas-container {
+            position: relative;
+            background: radial-gradient(circle at center, #160e0a 0%, #050302 100%);
+            border: 1px solid rgba(140, 198, 63, 0.2);
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(140, 198, 63, 0.08), inset 0 0 80px rgba(0,0,0,0.9);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+        }
+        
+        /* Sidebar Styles */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 10;
+            overflow-y: auto;
+            padding-right: 8px; /* Espacio para el scrollbar */
+        }
+        
+        /* Custom Scrollbar for Sidebar */
+        .sidebar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(140,198,63,0.3);
+            border-radius: 4px;
+        }
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: rgba(140,198,63,0.6);
+        }
+
+        .hud-panel {
+            background: linear-gradient(145deg, #1c110a, #140b05);
+            border: 1px solid rgba(140, 198, 63, 0.15);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 8px 8px 20px rgba(0,0,0,0.9), inset 0 1px 0 rgba(140,198,63,0.05);
+        }
+
+        .panel-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            color: #8cc63f;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px dashed rgba(140,198,63,0.2);
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Leaderboard */
+        .leaderboard-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+        }
+        .leaderboard-list li {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            color: #ccc;
+            background: rgba(0,0,0,0.3);
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .leaderboard-list li span:nth-child(1) { color: #8cc63f; }
+
+        .record-box {
+            background: rgba(140,198,63,0.05);
+            border: 1px solid rgba(140,198,63,0.2);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 15px;
+            box-shadow: inset 0 0 15px rgba(140,198,63,0.05);
+        }
+        .record-box .lbl { font-family: 'Space Mono', monospace; font-size: 0.6rem; color: #8cc63f; letter-spacing: 1px; }
+        .record-box .val { font-family: 'Space Grotesk', sans-serif; font-size: 1.3rem; color: #fff; font-weight: bold; margin-top: 4px; }
+
+        /* Sponsors */
+        .sponsors-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .sponsor-slot {
+            background: #110906;
+            border: 1px dashed rgba(255,255,255,0.1);
+            border-radius: 8px;
+            height: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.65rem;
+            color: rgba(255,255,255,0.4);
+            transition: 0.3s;
+            text-align: center;
+            box-shadow: inset 4px 4px 10px rgba(0,0,0,0.8);
+        }
+        .sponsor-slot:hover {
+            border-color: rgba(140,198,63,0.4);
+            color: rgba(140,198,63,0.8);
+            background: rgba(140,198,63,0.05);
+        }
+
+        .nav-btn {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.7rem;
+            color: #888;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+            background: rgba(0,0,0,0.4);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.05);
+            width: max-content;
+        }
+        .nav-btn:hover { color: #8cc63f; border-color: rgba(140,198,63,0.3); background: rgba(140,198,63,0.05); }
+
+        /* Overlays */
+        .game-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(11, 7, 5, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            font-family: 'Space Grotesk', sans-serif;
+            backdrop-filter: blur(8px);
+        }
+        .btn-start {
+            background: transparent;
+            border: 1px solid #8cc63f;
+            color: #8cc63f;
+            padding: 14px 36px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: 0.3s;
+            box-shadow: 0 0 15px rgba(140,198,63,0.1), inset 0 0 10px rgba(140,198,63,0.05);
+        }
+        .btn-start:hover {
+            background: #8cc63f;
+            color: #0b0705;
+            box-shadow: 0 0 30px rgba(140,198,63,0.4);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 900px) {
+            .arcade-container { grid-template-columns: 1fr; grid-template-rows: auto 1fr; overflow-y: auto; height: 100%; padding: 15px; }
+            .canvas-container { min-height: 450px; }
+            body { overflow: auto; }
+        }
+    </style>
+</head>
+<body>
+    <!-- CRT Overlays para mantener estética -->
+    <div class="crt-vignette"></div>
+    <div class="crt-overlay"></div>
+
+    <div class="arcade-container">
+        
+        <!-- Sidebar HUD -->
+        <div class="sidebar">
+            <a href="index.html#juego" class="nav-btn" data-i18n="game_back">
+                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                VOLVER AL DASHBOARD
+            </a>
+            
+            <button id="btn-open-info" class="nav-btn mt-2" data-i18n="game_info_btn" style="border-color: rgba(200,240,96,0.3); color: #c8f060; justify-content: flex-start; cursor: pointer;">
+                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-right:8px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                INFO & REGLAS
+            </button>
+
+            <!-- Leaderboard -->
+            <div class="hud-panel">
+                <div class="panel-title" data-i18n="game_lead">● LEADERBOARD TOP 3</div>
+                <ul class="leaderboard-list">
+                    <li><span>1. Andrea K. · UCR</span> <span>8,450</span></li>
+                    <li><span>2. Mateo R. · UNA</span> <span>7,120</span></li>
+                    <li><span>3. Lucía P. · UNED</span> <span>6,890</span></li>
+                </ul>
+                
+                <div class="record-box">
+                    <div class="lbl" data-i18n="game_rec_lbl">RÉCORD A ROMPER (UMBRAL)</div>
+                    <div class="val">8,500 pts</div>
+                </div>
+            </div>
+
+            <!-- Current Game Stats -->
+            <div class="hud-panel">
+                <div class="panel-title" data-i18n="game_stat">● ESTADO DE MISIÓN</div>
+                <div style="font-family:'Space Grotesk'; font-size: 2.2rem; color: #c8f060; font-weight:bold; line-height:1;" id="current-score">0</div>
+                <div style="font-family:'Space Mono'; font-size: 0.6rem; color: #888; margin-top: 4px;" data-i18n="game_curr">PUNTUACIÓN ACTUAL</div>
+                
+                <div class="mt-4" style="font-family:'Space Mono'; font-size: 0.8rem; color: #ccc; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
+                    <span data-i18n="game_lvl">NIVEL DE CUSTODIA: </span><span id="current-level" style="color:#8cc63f; font-weight:bold;">1</span>
+                </div>
+                
+                <!-- Token Balance / Lives HUD -->
+                <div class="mt-4" style="background: rgba(212,160,32,0.1); border: 1px solid rgba(212,160,32,0.3); border-radius: 8px; padding: 10px;">
+                    <div style="font-family:'Space Mono'; font-size: 0.65rem; color: #d4a020; margin-bottom: 2px;">MEJOR MARCA</div>
+                    <div style="font-family:'Space Grotesk'; font-size: 1.5rem; color: #fff; font-weight:bold;" id="hud-token-balance">0</div>
+                </div>
+            </div>
+
+            <!-- Sponsors -->
+            <div class="hud-panel mt-auto">
+                <div class="panel-title" style="font-size:0.6rem; color:#666; border-bottom:none;" data-i18n="game_spon">SOCIOS CORPORATIVOS</div>
+                <div class="sponsors-grid">
+                    <div class="sponsor-slot" data-i18n="game_spon1">ESPACIO PARA<br>PATROCINADOR</div>
+                    <div class="sponsor-slot" data-i18n="game_spon1">ESPACIO PARA<br>PATROCINADOR</div>
+                    <div class="sponsor-slot" data-i18n="game_spon1">ESPACIO PARA<br>PATROCINADOR</div>
+                    <div class="sponsor-slot" data-i18n="game_spon1">ESPACIO PARA<br>PATROCINADOR</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <div class="canvas-container" id="game-wrapper">
+            <canvas id="gameCanvas"></canvas>
+            
+            <!-- Pantalla Inicio -->
+            <div class="game-overlay" id="start-overlay">
+                <img src="assets/logo kabata hero.webp" alt="KABATA" class="h-16 mb-6 opacity-90 filter drop-shadow-[0_0_15px_rgba(140,198,63,0.3)]">
+                <h1 style="color:#8cc63f; font-size:2rem; margin-bottom: 10px; text-shadow: 0 0 20px rgba(140,198,63,0.3); text-align:center;">KABATA ARCADE</h1>
+                <p style="font-family:'Space Mono'; font-size:0.8rem; color:#aaa; margin-bottom: 30px; max-width: 320px; text-align:center; line-height:1.6;" data-i18n="game_over1">
+                    Usa las <span style="color:#fff;">FLECHAS</span> para moverte.<br>Atrapa la <span style="color:#8cc63f;">bio-energía</span> y esquiva los <span style="color:#ef4444;">contaminantes</span>.
+                </p>
+                <button class="btn-start" id="btn-start-game" data-i18n="game_start">INICIAR MISIÓN</button>
+            </div>
+
+            <!-- Pantalla Game Over -->
+            <div class="game-overlay hidden" id="game-over-overlay">
+                <h1 style="color:#ef4444; font-size:2.5rem; margin-bottom: 10px; text-shadow: 0 0 20px rgba(239,68,68,0.4);" data-i18n="game_fail">MISIÓN FALLIDA</h1>
+                <p style="font-family:'Space Mono'; font-size:1rem; color:#fff; margin-bottom: 30px;">
+                    <span data-i18n="game_score">Puntuación: </span><span id="final-score" style="color:#8cc63f; font-weight:bold; font-size:1.5rem;">0</span>
+                </p>
+                <button class="btn-start" id="btn-restart-game" data-i18n="game_retry">REINTENTAR</button>
+            </div>
+
+            <!-- Info Modal -->
+            <div class="game-overlay hidden" id="info-modal-overlay" style="z-index: 100;">
+                <div style="background: rgba(17,9,6,0.95); border: 1px solid rgba(140,198,63,0.3); border-radius: 12px; padding: 30px; max-width: 500px; width: 90%; max-height: 85vh; overflow-y: auto; box-shadow: 0 0 30px rgba(0,0,0,0.8); text-align: left;">
+                    <h2 style="color:#c8f060; font-size:1.3rem; margin-bottom: 15px; font-weight:bold; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;" data-i18n="info_title">KABATA: ARCADE DE CAMPO & REGLAS</h2>
+                    
+                    <h3 style="color:#8cc63f; font-size:0.9rem; margin-top:15px; margin-bottom:5px;" data-i18n="info_h1">¿De qué trata?</h3>
+                    <p style="color:#aaa; font-size:0.75rem; font-family:'Space Mono', monospace; margin-bottom: 15px; line-height:1.6;" data-i18n="info_p1">Juega para validar datos de sensores y financiar la regeneración ecológica real.</p>
+                    
+                    <h3 style="color:#8cc63f; font-size:0.9rem; margin-top:15px; margin-bottom:5px;" data-i18n="info_h2">¿Cómo Jugar?</h3>
+                    <ul style="color:#aaa; font-size:0.75rem; font-family:'Space Mono', monospace; margin-bottom: 15px; line-height:1.6; list-style: disc; padding-left: 20px;">
+                        <li data-i18n="info_r1">Mueve la nave con FLECHAS o deslizando en pantalla.</li>
+                        <li data-i18n="info_r2">Atrapa la BIO-ENERGÍA (verde) para sumar puntos y subir de nivel.</li>
+                        <li data-i18n="info_r3">Esquiva los CONTAMINANTES (rojos). Un golpe = GAME OVER.</li>
+                        <li data-i18n="info_r4">ARMAS: Se activan automáticamente al llegar al Nivel 3. (Dispara con ESPACIO o tocando la pantalla).</li>
+                    </ul>
+
+                    <h3 style="color:#c8f060; font-size:0.9rem; margin-top:15px; margin-bottom:5px;" data-i18n="info_h3">Recompensas y Récord</h3>
+                    <p style="color:#aaa; font-size:0.75rem; font-family:'Space Mono', monospace; margin-bottom: 15px; line-height:1.6;" data-i18n="info_p2">Si logras romper el récord (Umbral), ganas una parte de la tesorería de licencias de datos. ¡Sé el mejor Custodio!</p>
+
+                    <div style="background: rgba(239,68,68,0.1); border: 1px dashed rgba(239,68,68,0.5); padding: 15px; border-radius: 8px; margin-top: 20px;">
+                        <h3 style="color:#ef4444; font-size:0.85rem; margin-bottom:5px; font-weight:bold;" data-i18n="info_h4">⚠️ POLÍTICA ANTI-ABUSO (KYC)</h3>
+                        <p style="color:#ef4444; font-size:0.7rem; font-family:'Space Mono', monospace; line-height:1.5; margin:0;" data-i18n="info_p3">
+                            Un mismo jugador solo puede ganar un máximo de 3 VECES CONSECUTIVAS. No se permite acumular más de 3 tokens de recompensa bajo una misma identidad KYC. Se busca distribución equitativa.
+                        </p>
+                    </div>
+
+                    <button class="btn-start mt-6 w-full" id="btn-close-info" data-i18n="info_close" style="font-size: 0.8rem; padding: 10px;">ENTENDIDO, VOLVER</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/game.js?v=4"></script>
+    <script src="js/i18n.js"></script>
+</body>
+</html>

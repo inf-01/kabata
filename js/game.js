@@ -301,12 +301,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function initGame() {
-        // Descontar una ficha visualmente si tiene más de 0
-        if (window.playzentTokens > 0) {
-            window.playzentTokens--;
-            const hudTokens = document.getElementById('hud-token-balance');
-            if (hudTokens) hudTokens.innerText = window.playzentTokens;
-        }
+        // Actualizar mejor marca local (KABATA)
+        const hudBest = document.getElementById('hud-token-balance');
+        if (hudBest) hudBest.innerText = parseInt(localStorage.getItem('kabata_best') || '0').toLocaleString('es-CR');
 
         resize(); // Asegurar dimensiones
         score = 0;
@@ -350,6 +347,12 @@ document.addEventListener('DOMContentLoaded', () => {
         playSFX('gameOver');
         finalScoreDisplay.innerText = score;
         gameOverOverlay.classList.remove('hidden');
+
+        // Guardar mejor marca local
+        const best = parseInt(localStorage.getItem('kabata_best') || '0');
+        if (score > best) localStorage.setItem('kabata_best', score.toString());
+        const hudBest = document.getElementById('hud-token-balance');
+        if (hudBest) hudBest.innerText = Math.max(best, score).toLocaleString('es-CR');
 
         // Anti-Cheat: Validar la partida en la Caja Negra de Vercel
         if (window.validateAndSubmitScore && score > 0) {
@@ -589,45 +592,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Eventos UI
     btnStart.addEventListener('click', initGame);
-    const persuasionModal = document.getElementById('persuasion-modal-overlay');
-    const btnContinueFree = document.getElementById('btn-continue-free');
-    const btnBuyChipsPersuasion = document.getElementById('btn-buy-chips-persuasion');
-
-    if (btnContinueFree) {
-        btnContinueFree.addEventListener('click', () => {
-            persuasionModal.classList.add('hidden');
-            initGame();
-        });
-    }
-
-    if (btnBuyChipsPersuasion) {
-        btnBuyChipsPersuasion.addEventListener('click', () => {
-            persuasionModal.classList.add('hidden');
-            if (window.buyTokensUI) {
-                window.buyTokensUI();
-            } else {
-                window.location.href = 'index.html';
-            }
-        });
-    }
 
     btnRestart.addEventListener('click', () => {
-        // Consider it free only if definitively 0 tokens or no connected wallet.
-        const walletConnected = localStorage.getItem('playzent_wallet');
-        const isFree = !walletConnected || window.playzentTokens === 0;
-        
-        if (isFree) {
-            let freeLosses = parseInt(localStorage.getItem('playzent_free_losses') || '0');
-            freeLosses++;
-            localStorage.setItem('playzent_free_losses', freeLosses.toString());
-            
-            if (freeLosses % 3 === 0) {
-                gameOverOverlay.classList.add('hidden');
-                persuasionModal.classList.remove('hidden');
-                return;
-            }
-        }
-        
         initGame();
     });
 
