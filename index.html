@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>playzent — Plataforma ReFi & Gaming Web3</title>
+    <meta name="description" content="Plataforma de Finanzas Regenerativas (ReFi) conectada a un santuario real en Zent, Limón. Juega, regenera y protege a través de Playzent.">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="playzent — Plataforma ReFi & Gaming Web3">
+    <meta property="og:description" content="Juega. Invierte. Salva el planeta.">
+    <meta property="og:type" content="website">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        blackDeep:      '#1f140e', /* Café Oscuro / Dark Coffee */
+                        titaniumWhite:  '#f8fafc',
+                        brandGreen:     '#8cc63f',
+                        brandDark:      '#6fb02b',
+                        brandLime:      '#c8f060',
+                        brandGold:      '#d4a020',
+                    },
+                    fontFamily: {
+                        sans:    ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                        mono:    ['Space Mono', 'monospace'],
+                        bebas:   ['Bebas Neue', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="icon" type="image/png" href="assets/Logo kabata favicon.png">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/board.css">
+</head>
+<body class="antialiased selection:bg-brandGreen selection:text-blackDeep bg-blackDeep">
+
+    <!-- CRT Overlays -->
+    <div class="crt-vignette"></div>
+    <div class="crt-overlay"></div>
+
+    <!-- ══════════════════════════════════
+         NAVBAR
+    ══════════════════════════════════ -->
+    <nav class="fixed top-0 w-full z-50 navbar-glass px-5 md:px-10 py-3 md:py-4 flex justify-between items-center transition-all duration-300">
+        <a href="#" class="flex items-center gap-3 shrink-0">
+            <img src="assets/logo-kabata-navbar.png" alt="KABATA — Bosque Vivo Carrandí" class="h-8 md:h-9 w-auto">
+        </a>
+
+        <!-- Desktop links -->
+        <div class="hidden md:flex items-center gap-8 pl-4 md:pl-8">
+            <a href="#investigacion" class="mono-label hover:text-brandGreen transition-colors" data-i18n="nav_eco">Ecosistema</a>
+            <a href="dashboard.html" class="mono-label hover:text-brandGreen transition-colors" data-i18n="nav_iot">Dashboard</a>
+            <a href="#"           class="mono-label text-brandGreen" data-i18n="nav_com">Comunidad</a>
+        </div>
+
+        <!-- CTA + hamburger -->
+        <div class="flex items-center gap-3">
+            <button id="langToggleBtn" onclick="toggleLanguage()" class="mono-label text-xs hover:text-brandGreen transition-colors flex items-center gap-2" style="background: rgba(140,198,63,0.1); border: 1px solid rgba(140,198,63,0.3); border-radius: 20px; padding: 6px 12px;">
+                ES <span class="opacity-50">|</span> EN
+            </button>
+            <button id="mobileMenuBtn" class="md:hidden text-gray-300 hover:text-brandGreen transition-colors p-1">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile menu -->
+    <div id="mobileMenu" class="fixed top-0 left-0 right-0 z-40 pt-20 pb-8 px-6 hidden"
+         style="background:rgba(31,20,14,0.97);backdrop-filter:blur(20px);border-bottom:1px solid rgba(140,198,63,0.15);">
+        <div class="flex flex-col gap-5">
+            <a href="#investigacion" class="mono-label text-lg hover:text-brandGreen transition-colors" onclick="toggleMenu()" data-i18n="nav_eco">Ecosistema</a>
+            <a href="dashboard.html" class="mono-label text-lg hover:text-brandGreen transition-colors" onclick="toggleMenu()" data-i18n="nav_iot">Dashboard</a>
+            <a href="#"           class="mono-label text-lg text-brandGreen" data-i18n="nav_com">Comunidad</a>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         HERO
+    ══════════════════════════════════ -->
+    <header class="relative w-full min-h-screen flex items-center pt-20 md:pt-24 pb-12 overflow-hidden">
+
+        <!-- Leaf deco bg shapes -->
+        <svg class="leaf-deco" style="top:-80px;right:-60px;width:480px;height:480px;" viewBox="0 0 200 200">
+            <path d="M100,10 Q185,55 165,145 Q125,195 35,170 Q-15,125 15,45 Q55,-10 100,10Z" fill="#8cc63f"/>
+            <path d="M100,10 Q100,10 80,100 Q70,150 35,170" fill="none" stroke="#8cc63f" stroke-width="2" opacity="0.4"/>
+        </svg>
+        <svg class="leaf-deco" style="bottom:-60px;left:-50px;width:380px;height:380px;transform:rotate(130deg);" viewBox="0 0 200 200">
+            <path d="M100,10 Q185,55 165,145 Q125,195 35,170 Q-15,125 15,45 Q55,-10 100,10Z" fill="#d4a020"/>
+        </svg>
+
+        <div class="max-w-[1400px] mx-auto px-5 md:px-10 lg:px-12 w-full flex flex-col lg:flex-row items-center gap-10 lg:gap-8 z-10 relative">
+
+            <!-- Left: copy -->
+            <div class="w-full lg:w-1/2 flex flex-col gap-5 fade-up">
+
+                <!-- Badge -->
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full w-max"
+                     style="border:1px solid rgba(140,198,63,0.28);background:rgba(140,198,63,0.06);">
+                    <span class="w-2 h-2 rounded-full bg-brandGreen animate-pulse"></span>
+                    <span class="mono-label text-xs" data-i18n="hero_badge">Comunidad Científica KABATA · 2 HA Privadas · Matina, Limón</span>
+                </div>
+
+                <!-- Headline -->
+                <h1 class="leading-none tracking-tight">
+                    <span class="block font-bebas text-[clamp(2.2rem,4.6vw,4.25rem)] text-titaniumWhite leading-[0.95]" data-i18n="hero_head1">
+                        NATURALEZA<br>REAL. ENTRÁ A LA
+                    </span>
+                    <span class="block font-bebas text-[clamp(2.2rem,4.6vw,4.25rem)] leading-[0.95]"
+                          style="color:#8cc63f;text-shadow:0 0 40px rgba(140,198,63,0.25);" data-i18n="hero_head2">
+                        COMUNIDAD CIENTÍFICA<br>PIONERA DEL CARIBE.
+                    </span>
+                </h1>
+
+                <p class="font-sans text-base md:text-lg text-gray-300 font-light leading-relaxed max-w-xl" data-i18n="hero_desc">
+                    Exclusivo para estudiantes de biología y ciencias naturales. No es un paseo: es una misión de campo en 2 hectáreas privadas para documentar biodiversidad real y proteger el hábitat de las ranitas y anfibios nativos. Al iniciar tu gira académica de 1 día (₡35.000/estudiante · microbús privado + seguro INS + sendero), pasás a formar parte de la primera red estudiantil de custodia científica de Costa Rica.
+                </p>
+
+                <!-- CTAs -->
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 mt-4">
+                    <a href="apartar-gira.html" class="btn-primary w-full sm:w-auto justify-center" data-i18n="hero_start">
+                        Apartar Gira (50% SINPE)
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </a>
+                    <a href="calendario-custodia.html" class="btn-ghost w-full sm:w-auto justify-center" data-i18n="hero_how">
+                        Ver Calendario y Custodia
+                        <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </a>
+                </div>
+            </div>
+
+            <div class="w-full lg:w-1/2 flex justify-center lg:justify-end fade-up mt-8 lg:mt-0" style="transition-delay:200ms;">
+                <div class="relative w-full max-w-[280px] sm:max-w-[360px] xl:max-w-[440px] aspect-square flex items-center justify-center neumorphism-box-hero rounded-[40px] p-8 md:p-14">
+                    <img src="assets/logo kabata hero.webp" alt="KABATA — Bosque Vivo Carrandí"
+                         class="w-full h-auto object-contain drop-shadow-2xl relative z-10">
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- ══════════════════════════════════
+         TRANSICIÓN DE NIVEL (tablero de juego)
+    ══════════════════════════════════ -->
+    <div class="board-transition fade-up">
+        <div class="bt-track">
+            <div class="bt-node is-done">
+                <div class="bt-tile">1</div>
+                <span class="bt-label" data-i18n="bt_l1">Nivel 1 · Inicio</span>
+            </div>
+            <div class="bt-path">
+                <svg viewBox="0 0 200 60" preserveAspectRatio="none">
+                    <path class="bt-base" d="M0,46 H72 Q92,46 92,30 Q92,14 112,14 H200"/>
+                    <path class="bt-dash" d="M0,46 H72 Q92,46 92,30 Q92,14 112,14 H200"/>
+                </svg>
+                <span class="bt-token">&#9654;</span>
+            </div>
+            <div class="bt-node is-current">
+                <div class="bt-tile">2</div>
+                <span class="bt-label" data-i18n="bt_l2">Nivel 2 · Investigación</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         NIVEL 2 — LABORATORIO DE DATOS
+    ══════════════════════════════════ -->
+    <section id="investigacion" class="level-section">
+        <div class="max-w-[1400px] mx-auto px-5 md:px-10 lg:px-12 relative z-10">
+
+            <!-- Header del nivel -->
+            <div class="text-center max-w-3xl mx-auto mb-12 fade-up">
+                <p class="mono-label mb-3" data-i18n="lvl_pre">02 — Nivel 2 · Laboratorio de Datos</p>
+                <h2 class="font-bebas text-[clamp(2.5rem,6vw,4rem)] text-titaniumWhite tracking-wide mb-5" data-i18n="lvl_title">
+                    Cada Observación Sube de Nivel
+                </h2>
+                <p class="font-sans text-base md:text-lg text-gray-400 font-light leading-relaxed" data-i18n="lvl_desc">
+                    Creá tu perfil de estudiante y documentá tus investigaciones en las 2 hectáreas privadas. Cada registro suma al archivo de biodiversidad del Caribe y acerca a la comunidad el desbloqueo de la IA que absorberá todos los datos de campo.
+                </p>
+            </div>
+
+            <!-- Fichas de misión -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6 mb-8">
+
+                <div class="board-card fade-up">
+                    <span class="bc-num">01</span>
+                    <div class="bc-icon">
+                        <svg class="w-5 h-5 text-brandGreen" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                    </div>
+                    <p class="mono-label mb-2" data-i18n="lvl_s1_pre">Ficha de jugador</p>
+                    <h3 class="font-bebas text-2xl md:text-3xl text-titaniumWhite tracking-wide mb-3" data-i18n="lvl_s1_t">Creá tu perfil</h3>
+                    <p class="font-sans text-gray-400 text-sm leading-relaxed font-light" data-i18n="lvl_s1_d">
+                        Nombre, institución y carrera. Tu perfil queda conectado a todos tus hallazgos de campo desde la primera gira académica.
+                    </p>
+                </div>
+
+                <div class="board-card fade-up" style="transition-delay:100ms;">
+                    <span class="bc-num">02</span>
+                    <div class="bc-icon">
+                        <svg class="w-5 h-5 text-brandGreen" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                    </div>
+                    <p class="mono-label mb-2" data-i18n="lvl_s2_pre">Bitácora de campo</p>
+                    <h3 class="font-bebas text-2xl md:text-3xl text-titaniumWhite tracking-wide mb-3" data-i18n="lvl_s2_t">Documentá tus hallazgos</h3>
+                    <p class="font-sans text-gray-400 text-sm leading-relaxed font-light" data-i18n="lvl_s2_d">
+                        Fotos, notas, especies y coordenadas. Todo lo que observes en la misión de campo entra al archivo de biodiversidad de KABATA.
+                    </p>
+                </div>
+
+                <div class="board-card fade-up" style="transition-delay:200ms;">
+                    <span class="bc-num">03</span>
+                    <div class="bc-icon">
+                        <svg class="w-5 h-5 text-brandGreen" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <p class="mono-label mb-2" data-i18n="lvl_s3_pre">Nivel desbloqueable</p>
+                    <h3 class="font-bebas text-2xl md:text-3xl text-titaniumWhite tracking-wide mb-3" data-i18n="lvl_s3_t">Activá la IA</h3>
+                    <p class="font-sans text-gray-400 text-sm leading-relaxed font-light" data-i18n="lvl_s3_d">
+                        Con 10, 50 y 100 registros la comunidad abre nuevos niveles de la IA que analiza y absorbe los datos de todos los estudiantes.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Desbloqueo de IA -->
+            <div class="neu-card fade-up" style="padding:1.75rem;">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <p class="mono-label mb-2" data-i18n="lvl_ai_pre">Desbloqueo de IA · Comunidad</p>
+                        <h3 class="font-bebas text-2xl md:text-3xl text-titaniumWhite tracking-wide" data-i18n="lvl_ai_title">
+                            La IA absorbe los datos del campo
+                        </h3>
+                    </div>
+                    <div class="md:text-right shrink-0">
+                        <span class="font-bebas text-5xl leading-none text-brandGreen">12<span class="text-gray-500 text-3xl">/100</span></span>
+                        <p class="mono-label text-[0.6rem] mt-1" data-i18n="lvl_ai_count">Registros de la comunidad</p>
+                    </div>
+                </div>
+
+                <!-- Casillas del tablero = progreso -->
+                <div class="ai-progress mb-6">
+                    <div class="ai-cell filled"></div>
+                    <div class="ai-cell locked"></div>
+                    <div class="ai-cell locked"></div>
+                    <div class="ai-cell locked"></div>
+                    <div class="ai-cell locked"></div>
+                    <div class="ai-cell locked"></div>
+                    <div class="ai-cell locked"></div>
+                    <div class="ai-cell locked"></div>
+                    <div class="ai-cell locked"></div>
+                    <div class="ai-cell locked"></div>
+                </div>
+
+                <!-- Hitos -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="ai-milestone done">
+                        <span class="ms-dot"></span>
+                        <span data-i18n="lvl_m1">10 REG · FILTRO AUTOMÁTICO DE ESPECIES</span>
+                    </div>
+                    <div class="ai-milestone">
+                        <span class="ms-dot"></span>
+                        <span data-i18n="lvl_m2">50 REG · IDENTIFICACIÓN DE ANFIBIOS</span>
+                    </div>
+                    <div class="ai-milestone">
+                        <span class="ms-dot"></span>
+                        <span data-i18n="lvl_m3">100 REG · IA PLENA DE LA COMUNIDAD</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CTA al dashboard -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10 fade-up">
+                <a href="dashboard.html" class="btn-primary w-full sm:w-auto justify-center" data-i18n="lvl_cta">
+                    Abrir mi dashboard
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+                <a href="calendario-custodia.html" class="btn-ghost w-full sm:w-auto justify-center" data-i18n="lvl_cta2">
+                    Ver calendario y custodia
+                    <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ══════════════════════════════════
+         TRANSICIÓN DE NIVEL 2 → 3 (tablero)
+    ══════════════════════════════════ -->
+    <div class="board-transition fade-up">
+        <div class="bt-track">
+            <div class="bt-node is-done">
+                <div class="bt-tile">2</div>
+                <span class="bt-label" data-i18n="bt_l2">Nivel 2 · Investigación</span>
+            </div>
+            <div class="bt-path">
+                <svg viewBox="0 0 200 60" preserveAspectRatio="none">
+                    <path class="bt-base" d="M0,46 H72 Q92,46 92,30 Q92,14 112,14 H200"/>
+                    <path class="bt-dash" d="M0,46 H72 Q92,46 92,30 Q92,14 112,14 H200"/>
+                </svg>
+                <span class="bt-token">&#9654;</span>
+            </div>
+            <div class="bt-node is-current">
+                <div class="bt-tile">3</div>
+                <span class="bt-label" data-i18n="bt_l3">Nivel 3 · El Juego</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         NIVEL 3 — EL JUEGO
+    ══════════════════════════════════ -->
+    <section id="juego" class="level-section">
+        <div class="max-w-[1400px] mx-auto px-5 md:px-10 lg:px-12 relative z-10">
+
+            <!-- Header del nivel -->
+            <div class="text-center max-w-3xl mx-auto mb-12 fade-up">
+                <p class="mono-label mb-3" data-i18n="g_pre">03 — Nivel 3 · El Juego</p>
+                <h2 class="font-bebas text-[clamp(2.5rem,6vw,4rem)] text-titaniumWhite tracking-wide mb-5" data-i18n="g_title">
+                    El Campo Es Un Tablero
+                </h2>
+                <p class="font-sans text-base md:text-lg text-gray-400 font-light leading-relaxed" data-i18n="g_desc">
+                    Subí al arcade de campo: mové a la rana por las 2 hectáreas, atrapá bio-energía, esquivá los contaminantes y subí de nivel. Cada récord de la comunidad suma al ranking estudiantil y acerca los patrocinios que sostienen el juego y la guadua nativa.
+                </p>
+            </div>
+
+            <!-- Fichas de misión -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6 mb-8">
+
+                <div class="board-card fade-up">
+                    <span class="bc-num">01</span>
+                    <div class="bc-icon">
+                        <svg class="w-5 h-5 text-brandGreen" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                        </svg>
+                    </div>
+                    <p class="mono-label mb-2" data-i18n="g_s1_pre">Control</p>
+                    <h3 class="font-bebas text-2xl md:text-3xl text-titaniumWhite tracking-wide mb-3" data-i18n="g_s1_t">Mové a la rana</h3>
+                    <p class="font-sans text-gray-400 text-sm leading-relaxed font-light" data-i18n="g_s1_d">
+                        Usá las flechas o deslizá el dedo en pantalla. La rana recorre el tablero en tu lugar mientras documentás el campo.
+                    </p>
+                </div>
+
+                <div class="board-card fade-up" style="transition-delay:100ms;">
+                    <span class="bc-num">02</span>
+                    <div class="bc-icon">
+                        <svg class="w-5 h-5 text-brandGreen" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <p class="mono-label mb-2" data-i18n="g_s2_pre">Puntos</p>
+                    <h3 class="font-bebas text-2xl md:text-3xl text-titaniumWhite tracking-wide mb-3" data-i18n="g_s2_t">Atrapá bio-energía</h3>
+                    <p class="font-sans text-gray-400 text-sm leading-relaxed font-light" data-i18n="g_s2_d">
+                        Cada esfera verde suma puntos y te acerca al siguiente nivel. Al llegar al nivel 3 se activa el disparo.
+                    </p>
+                </div>
+
+                <div class="board-card fade-up" style="transition-delay:200ms;">
+                    <span class="bc-num">03</span>
+                    <div class="bc-icon">
+                        <svg class="w-5 h-5 text-brandGreen" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.34 16a2 2 0 001.73 3z"/>
+                        </svg>
+                    </div>
+                    <p class="mono-label mb-2" data-i18n="g_s3_pre">Riesgo</p>
+                    <h3 class="font-bebas text-2xl md:text-3xl text-titaniumWhite tracking-wide mb-3" data-i18n="g_s3_t">Esquivá los contaminantes</h3>
+                    <p class="font-sans text-gray-400 text-sm leading-relaxed font-light" data-i18n="g_s3_d">
+                        Un solo golpe termina la misión. Tu puntuación queda en el ranking de la comunidad estudiantil.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- CTA al juego -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10 fade-up">
+                <a href="game.html" class="btn-primary w-full sm:w-auto justify-center" data-i18n="g_cta">
+                    Jugar ahora
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+                <a href="dashboard.html" class="btn-ghost w-full sm:w-auto justify-center" data-i18n="g_cta2">
+                    Abrir mi dashboard
+                    <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+
+        </div>
+    </section>
+
+    <div class="sol-divider"></div>
+
+    <!-- ══════════════════════════════════
+         FOOTER — KABATA
+    ══════════════════════════════════ -->
+    <footer class="w-full py-10 md:py-12" style="background:#181009;border-top:1px solid rgba(140,198,63,0.12);">
+        <div class="max-w-[1400px] mx-auto px-5 md:px-10 lg:px-12 flex flex-col md:flex-row justify-between items-center gap-6">
+            <a href="index.html" class="flex items-center gap-3 shrink-0 opacity-70 hover:opacity-100 transition-opacity duration-300">
+                <img src="assets/logo-kabata-navbar.png" alt="KABATA — Bosque Vivo Carrandí" class="h-8 w-auto">
+            </a>
+
+            <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+                <a href="#investigacion" class="mono-label opacity-40 hover:opacity-90 hover:text-brandGreen transition-all" data-i18n="foot_l1">Nivel 2 · Investigación</a>
+                <a href="#juego" class="mono-label opacity-40 hover:opacity-90 hover:text-brandGreen transition-all" data-i18n="foot_l2">Nivel 3 · El Juego</a>
+                <a href="dashboard.html" class="mono-label opacity-40 hover:opacity-90 hover:text-brandGreen transition-all" data-i18n="foot_l3">Dashboard</a>
+                <a href="calendario-custodia.html" class="mono-label opacity-40 hover:opacity-90 hover:text-brandGreen transition-all" data-i18n="foot_l4">Calendario y Custodia</a>
+            </div>
+
+            <p class="font-sans text-gray-600 text-xs text-center" data-i18n="foot_copy">© 2026 KABATA — Bosque Vivo Carrandí. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Supabase & Ethers.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    
+    <script src="js/script.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/supabase-core.js"></script>
+    <script src="js/web3-core.js"></script>
+    <script src="js/restor-integration.js"></script>
+    <script>
+        /* Scroll indicator animation */
+        const scrollStyle = document.createElement('style');
+        scrollStyle.textContent = `
+            @keyframes scrollDrop {
+                0%,100% { opacity:0.3; transform:scaleY(1); }
+                50% { opacity:0.7; transform:scaleY(1.3); }
+            }
+            @keyframes spin {
+                to { transform: rotate(360deg); }
+            }
+        `;
+        document.head.appendChild(scrollStyle);
+
+        /* Mobile menu toggle */
+        function toggleMenu() {
+            const m = document.getElementById('mobileMenu');
+            m.classList.toggle('hidden');
+        }
+        document.getElementById('mobileMenuBtn').addEventListener('click', toggleMenu);
+
+        /* Close mobile menu on outside click */
+        document.addEventListener('click', e => {
+            const menu = document.getElementById('mobileMenu');
+            const btn  = document.getElementById('mobileMenuBtn');
+            if (!menu.contains(e.target) && !btn.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+    </script>
+
+    <!-- Restor Species Modal -->
+    <div id="restor-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#160e0a] border border-brandGreen/20 rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="flex justify-between items-center p-5 border-b border-white/5">
+                <div>
+                    <h2 class="text-xl font-bebas tracking-wide text-white">Especies observadas</h2>
+                    <p class="text-xs font-mono text-gray-400 mt-1" id="restor-modal-subtitle">Cargando...</p>
+                </div>
+                <button onclick="closeRestorModal()" class="text-gray-400 hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <!-- Body List -->
+            <div class="p-5 overflow-y-auto flex-1">
+                <div id="restor-modal-list" class="flex flex-col gap-3">
+                    <!-- Injected by JS -->
+                </div>
+                <div class="mt-6 text-center">
+                    <button class="font-mono text-xs text-brandGreen hover:text-brandLime transition-colors py-2 px-4 border border-brandGreen/30 rounded-lg hover:bg-brandGreen/10">
+                        Cargar más especies (Restor API)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

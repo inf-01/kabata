@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KABATA — Mi Laboratorio de Campo</title>
+    <meta name="description" content="Dashboard estudiantil de KABATA: creá tu perfil, documentá tus investigaciones en las 2 hectáreas y desbloqueá la IA de la comunidad.">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        blackDeep:      '#1f140e',
+                        titaniumWhite:  '#f8fafc',
+                        brandGreen:     '#8cc63f',
+                        brandDark:      '#6fb02b',
+                        brandLime:      '#c8f060',
+                        brandGold:      '#d4a020',
+                    },
+                    fontFamily: {
+                        sans:    ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                        mono:    ['Space Mono', 'monospace'],
+                        bebas:   ['Bebas Neue', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="icon" type="image/png" href="assets/Logo kabata favicon.png">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/board.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body class="antialiased selection:bg-brandGreen selection:text-blackDeep bg-blackDeep">
+
+    <!-- CRT Overlays -->
+    <div class="crt-vignette"></div>
+    <div class="crt-overlay"></div>
+
+    <!-- NAVBAR -->
+    <nav class="fixed top-0 w-full z-50 navbar-glass px-5 md:px-10 py-3 md:py-4 flex justify-between items-center transition-all duration-300">
+        <a href="index.html" class="flex items-center gap-3 shrink-0">
+            <img src="assets/logo-kabata-navbar.png" alt="KABATA — Bosque Vivo Carrandí" class="h-8 md:h-9 w-auto">
+        </a>
+
+        <div class="hidden md:flex items-center gap-8 pl-4 md:pl-8">
+            <a href="index.html#investigacion" class="mono-label hover:text-brandGreen transition-colors">Nivel 2</a>
+            <a href="dashboard.html" class="mono-label text-brandGreen">Mi Dashboard</a>
+            <a href="index.html#investigacion" class="mono-label hover:text-brandGreen transition-colors">Nivel 2</a>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <a href="index.html" class="btn-ghost text-xs py-2.5 px-5">← Inicio</a>
+        </div>
+    </nav>
+
+    <!-- HEADER -->
+    <header class="relative w-full pt-32 pb-10 md:pb-14 overflow-hidden">
+        <svg class="leaf-deco" style="top:-90px;right:-70px;width:420px;height:420px;" viewBox="0 0 200 200">
+            <path d="M100,10 Q185,55 165,145 Q125,195 35,170 Q-15,125 15,45 Q55,-10 100,10Z" fill="#8cc63f"/>
+        </svg>
+
+        <div class="max-w-[1400px] mx-auto px-5 md:px-10 lg:px-12 relative z-10">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 fade-up">
+                <div>
+                    <p class="mono-label mb-2">02 — Nivel 2 · Laboratorio de Datos</p>
+                    <h1 class="font-bebas text-[clamp(2.5rem,6vw,4rem)] text-titaniumWhite tracking-wide">
+                        Mi Laboratorio de Campo
+                    </h1>
+                    <p class="font-sans text-gray-400 text-sm md:text-base max-w-xl mt-2 font-light leading-relaxed">
+                        Tu perfil de estudiante, tus investigaciones en las 2 hectáreas y el progreso de la IA de la comunidad.
+                        Cada registro que sumás acerca el desbloqueo.
+                    </p>
+                </div>
+                <div class="mono-label text-brandGreen shrink-0">[ Archivo de campo · Activo ]</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <main class="max-w-[1400px] mx-auto px-5 md:px-10 lg:px-12 pb-24 relative z-10">
+        <div class="dashboard-grid fade-up">
+
+            <!-- ═══ COLUMNA IZQUIERDA: PERFIL + IA ═══ -->
+            <div class="flex flex-col gap-6">
+
+                <!-- Perfil -->
+                <div class="neu-card" style="padding:1.5rem;">
+                    <div class="panel-title">● Mi perfil</div>
+
+                    <div class="profile-head">
+                        <div class="profile-avatar">AK</div>
+                        <div>
+                            <div class="profile-name">Andrea K.</div>
+                            <div class="profile-meta">UCR · Biología</div>
+                        </div>
+                    </div>
+
+                    <p class="profile-bio">
+                        Estudiante de Biología de la Universidad de Costa Rica. Interesada en anfibios nativos y bioacústica.
+                        Primera gira académica: 14 marzo 2026.
+                    </p>
+
+                    <div class="profile-stats">
+                        <div class="pstat"><div class="v" id="stat-obs">12</div><div class="l">Observaciones</div></div>
+                        <div class="pstat"><div class="v">8</div><div class="l">Especies</div></div>
+                        <div class="pstat"><div class="v">2</div><div class="l">Nivel</div></div>
+                    </div>
+
+                    <button class="btn-ghost w-full justify-center mt-4 text-xs py-2.5 px-4" onclick="alert('Maqueta: edición de perfil — el backend viene después.')">
+                        Editar perfil
+                    </button>
+                </div>
+
+                <!-- Desbloqueo IA -->
+                <div class="neu-card" style="padding:1.5rem;">
+                    <div class="panel-title">● Desbloqueo de IA</div>
+
+                    <div class="flex items-end justify-between mb-4">
+                        <span class="font-bebas text-4xl leading-none text-brandGreen">12<span class="text-gray-500 text-2xl">/100</span></span>
+                        <span class="font-mono text-[0.58rem] text-gray-500 uppercase tracking-widest">Registros</span>
+                    </div>
+
+                    <div class="ai-progress mb-5">
+                        <div class="ai-cell filled"></div>
+                        <div class="ai-cell locked"></div>
+                        <div class="ai-cell locked"></div>
+                        <div class="ai-cell locked"></div>
+                        <div class="ai-cell locked"></div>
+                        <div class="ai-cell locked"></div>
+                        <div class="ai-cell locked"></div>
+                        <div class="ai-cell locked"></div>
+                        <div class="ai-cell locked"></div>
+                        <div class="ai-cell locked"></div>
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <div class="ai-milestone done"><span class="ms-dot"></span><span>10 REG · FILTRO DE ESPECIES</span></div>
+                        <div class="ai-milestone"><span class="ms-dot"></span><span>50 REG · ID DE ANFIBIOS</span></div>
+                        <div class="ai-milestone"><span class="ms-dot"></span><span>100 REG · IA PLENA</span></div>
+                    </div>
+
+                    <p class="font-sans text-[0.65rem] text-gray-500 leading-relaxed mt-4">
+                        Cuando la comunidad llegue a 100 registros, la IA absorberá el archivo completo de campo y estará
+                        disponible para todos los estudiantes.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- ═══ COLUMNA CENTRAL: CÁMARA + OBSERVACIONES ═══ -->
+            <div class="flex flex-col gap-6">
+
+                <!-- Cámara en vivo -->
+                <div class="neu-card p-0" style="padding:0; overflow:hidden;">
+                    <div class="map-central" id="main-camera-view" style="background-image: url('assets/IMG_20201224_063011.jpg');">
+                        <div class="rec-indicator">
+                            <div class="dot"></div> <span id="dash-scan-txt">CÁMARA PRINCIPAL: HUMEDALES</span>
+                        </div>
+                        <div class="location-label">
+                            BOSQUE VIVO CARRANDÍ — 2 HA<br>
+                            <span class="opacity-70">MATINA, LIMÓN · 10.0844° N, 83.2872° W</span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="panel-title">● Red de cámaras en vivo</div>
+                        <div class="property-gallery">
+                            <img src="assets/IMG_20201224_063011.jpg" class="cam-thumb active-thumb" onclick="changeCamera(this,'HUMEDALES')" alt="Humedales">
+                            <img src="assets/foto1.jpg" class="cam-thumb" onclick="changeCamera(this,'FAUNA LOCAL')" alt="Fauna">
+                            <img src="assets/IMG_20201220_153448.jpg" class="cam-thumb" onclick="changeCamera(this,'FLORA PROFUNDA')" alt="Naturaleza">
+                            <img src="assets/IMG_20201224_063017.jpg" class="cam-thumb" onclick="changeCamera(this,'SECTOR BOSQUE')" alt="Bosque">
+                            <img src="assets/foto2.jpg" class="cam-thumb" onclick="changeCamera(this,'MICRO-ECOSISTEMA')" alt="Insectos">
+                            <img src="assets/foto3.jpg" class="cam-thumb" onclick="changeCamera(this,'BROTES NATIVOS')" alt="Flora pequeña">
+                            <img src="assets/IMG_20201224_063519.jpg" class="cam-thumb" onclick="changeCamera(this,'COBERTURA VEGETAL')" alt="Flora">
+                            <img src="assets/IMG_20201224_063528.jpg" class="cam-thumb" onclick="changeCamera(this,'ZONA DE RECUPERACIÓN')" alt="Ecosistema">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mis observaciones -->
+                <div class="neu-card" style="padding:1.5rem;">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="panel-title mb-0">● Mis observaciones</div>
+                        <span class="font-mono text-[0.58rem] text-gray-500 uppercase tracking-widest" id="obs-count">12 registros</span>
+                    </div>
+
+                    <div class="flex flex-col gap-3" id="obs-list">
+
+                        <div class="obs-item">
+                            <img src="assets/rana juego.webp" class="obs-thumb" alt="Observación">
+                            <div class="min-w-0">
+                                <span class="obs-cat cat-frog">Anfibios</span>
+                                <div class="obs-title">Rana arbórea nearctica</div>
+                                <p class="obs-notes">Ejemplar juvenil sobre hoja de heliconia, 21:40. Se escuchaban 4 cantos en el sector norte.</p>
+                                <div class="obs-meta">14 MAR 2026 · 10.0844° N, 83.2872° W</div>
+                            </div>
+                        </div>
+
+                        <div class="obs-item">
+                            <img src="assets/foto2.jpg" class="obs-thumb" alt="Observación">
+                            <div class="min-w-0">
+                                <span class="obs-cat">Insectos</span>
+                                <div class="obs-title">Polinizadores en floración</div>
+                                <p class="obs-notes">Alta actividad de abejas nativas en el sendero principal durante la mañana.</p>
+                                <div class="obs-meta">14 MAR 2026 · SECTOR SENDERO</div>
+                            </div>
+                        </div>
+
+                        <div class="obs-item">
+                            <img src="assets/foto1.jpg" class="obs-thumb" alt="Observación">
+                            <div class="min-w-0">
+                                <span class="obs-cat cat-bird">Aves</span>
+                                <div class="obs-title">Registro bioacústico matutino</div>
+                                <p class="obs-notes">5 minutos de grabación a las 05:50. Se identifican 6 especies de aves canoras.</p>
+                                <div class="obs-meta">13 MAR 2026 · ZONA BOSQUE</div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <button class="btn-primary w-full justify-center mt-5" onclick="focusForm()">
+                        + Nueva observación
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- ═══ COLUMNA DERECHA: REGISTRO + ACTIVIDAD ═══ -->
+            <div class="flex flex-col gap-6">
+
+                <!-- Registro rápido -->
+                <div class="neu-card" style="padding:1.5rem;">
+                    <div class="panel-title">● Nuevo registro</div>
+
+                    <form id="obs-form" onsubmit="return addObservation(event)">
+                        <label class="field-label" for="f-cat">Categoría</label>
+                        <select class="field-select" id="f-cat">
+                            <option value="Anfibios">Anfibios</option>
+                            <option value="Aves">Aves</option>
+                            <option value="Insectos">Insectos</option>
+                            <option value="Flora">Flora</option>
+                            <option value="Mamíferos">Mamíferos</option>
+                        </select>
+
+                        <label class="field-label" for="f-species">Especie / hallazgo</label>
+                        <input class="field-input" id="f-species" type="text" placeholder="Ej. Rana arbórea" required>
+
+                        <label class="field-label" for="f-notes">Notas de campo</label>
+                        <textarea class="field-textarea" id="f-notes" placeholder="Hora, comportamiento, hábitat, sonidos..."></textarea>
+
+                        <label class="field-label" for="f-date">Fecha</label>
+                        <input class="field-input" id="f-date" type="date" value="2026-03-14">
+
+                        <button type="submit" class="btn-primary w-full justify-center mt-5">
+                            Guardar observación
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                        </button>
+                        <p class="font-mono text-[0.55rem] text-gray-600 text-center mt-3 leading-relaxed">
+                            Maqueta frontend · el guardado en servidor se conecta en el backend
+                        </p>
+                    </form>
+                </div>
+
+                <!-- Actividad -->
+                <div class="neu-card" style="padding:1.5rem;">
+                    <div class="panel-title">● Actividad de la comunidad</div>
+                    <div class="log-container neu-pressed" id="activity-log">
+                        <div>> SISTEMA: archivo de campo sincronizado...</div>
+                        <div>> KABATA_2HA: 12 registros activos</div>
+                        <div>> IA: nivel 1 desbloqueado (filtro de especies)</div>
+                    </div>
+                </div>
+
+                <!-- Estado de la IA -->
+                <div class="neu-card" style="padding:1.5rem;">
+                    <div class="panel-title">● Estado de la IA</div>
+                    <div class="flex items-center justify-between p-3 rounded-lg border border-dashed border-gray-600/40 bg-black/20">
+                        <span class="font-mono text-[0.62rem] text-gray-400">MOTOR IA_KABATA</span>
+                        <span class="font-mono text-[0.62rem]" style="color:#d4a020;">BLOQUEADA · NIVEL 1</span>
+                    </div>
+                    <p class="font-sans text-[0.65rem] text-gray-500 leading-relaxed mt-3">
+                        Faltan <span class="text-brandGreen">88 registros</span> de la comunidad para el siguiente nivel.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="w-full py-10" style="background:#181009;border-top:1px solid rgba(140,198,63,0.08);">
+        <div class="max-w-[1400px] mx-auto px-5 md:px-10 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-5">
+            <img src="assets/logo-kabata-navbar.png" alt="KABATA" class="h-7 w-auto opacity-50 hover:opacity-90 transition-opacity duration-300">
+            <p class="font-sans text-gray-600 text-xs">© 2026 KABATA — Bosque Vivo Carrandí. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script src="js/script.js"></script>
+    <script>
+        /* Cámara en vivo */
+        function changeCamera(el, label) {
+            const url = el.getAttribute('src');
+            document.getElementById('main-camera-view').style.backgroundImage = `url('${url}')`;
+            document.getElementById('dash-scan-txt').innerText = "CÁMARA: " + label;
+            document.querySelectorAll('.cam-thumb').forEach(c => c.classList.remove('active-thumb'));
+            el.classList.add('active-thumb');
+        }
+
+        /* Ir al formulario */
+        function focusForm() {
+            const f = document.getElementById('f-species');
+            f.focus();
+            f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        /* Nueva observación (solo frontend) */
+        let obsTotal = 12;
+        const catClass = { 'Anfibios': 'cat-frog', 'Aves': 'cat-bird', 'Insectos': '', 'Flora': '', 'Mamíferos': '' };
+
+        function addObservation(e) {
+            e.preventDefault();
+            const cat = document.getElementById('f-cat').value;
+            const species = document.getElementById('f-species').value.trim();
+            const notes = document.getElementById('f-notes').value.trim() || 'Sin notas adicionales.';
+            const date = document.getElementById('f-date').value;
+            if (!species) return false;
+
+            const d = new Date(date + 'T12:00:00');
+            const fmt = d.toLocaleDateString('es-CR', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+
+            const item = document.createElement('div');
+            item.className = 'obs-item';
+            item.style.opacity = 0;
+            item.style.transform = 'translateY(-8px)';
+            item.innerHTML = `
+                <img src="assets/rana juego.webp" class="obs-thumb" alt="Observación">
+                <div class="min-w-0">
+                    <span class="obs-cat ${catClass[cat] || ''}">${cat}</span>
+                    <div class="obs-title">${species}</div>
+                    <p class="obs-notes">${notes}</p>
+                    <div class="obs-meta">${fmt} · NUEVO REGISTRO</div>
+                </div>`;
+
+            const list = document.getElementById('obs-list');
+            list.prepend(item);
+            requestAnimationFrame(() => {
+                item.style.transition = 'all .5s ease';
+                item.style.opacity = 1;
+                item.style.transform = 'translateY(0)';
+            });
+
+            obsTotal++;
+            document.getElementById('obs-count').textContent = obsTotal + ' registros';
+            document.getElementById('stat-obs').textContent = obsTotal;
+
+            document.getElementById('obs-form').reset();
+            document.getElementById('f-date').value = '2026-03-14';
+            pushLog(`> PERFIL: observación "${species}" registrada`);
+            return false;
+        }
+
+        /* Actividad simulada */
+        const logLines = [
+            '> COMUNIDAD: nueva gira académica confirmada',
+            '> IA: procesando lote de observaciones...',
+            '> CAMARA_02: movimiento detectado — sector norte',
+            '> COMUNIDAD: estudiante nuevo en el nivel 2',
+            '> IA: 88 registros restantes para el siguiente nivel'
+        ];
+        function pushLog(txt) {
+            const log = document.getElementById('activity-log');
+            if (!log) return;
+            const entry = document.createElement('div');
+            entry.textContent = txt;
+            log.prepend(entry);
+            while (log.children.length > 6) log.removeChild(log.lastChild);
+        }
+        setInterval(() => pushLog(logLines[Math.floor(Math.random() * logLines.length)]), 4500);
+    </script>
+</body>
+</html>
