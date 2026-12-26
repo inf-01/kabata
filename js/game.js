@@ -5,21 +5,42 @@ document.addEventListener('DOMContentLoaded', () => {
     const gameOverOverlay = document.getElementById('game-over-overlay');
     const btnStart = document.getElementById('btn-start-game');
     const btnRestart = document.getElementById('btn-restart-game');
-    
+
     const scoreDisplay = document.getElementById('current-score');
     const levelDisplay = document.getElementById('current-level');
     const finalScoreDisplay = document.getElementById('final-score');
 
     let gameLoopId;
     let isPlaying = false;
-    
+
+    /* ═══════════════════════════════════════════
+       FROGGER KABATA — Carriles del bosque
+       Fila 0: nidos (meta) · 1-5: río · 6: pradera
+       7-11: carretera · 12: salida
+    ═══════════════════════════════════════════ */
+    const COLS = 11;
+    const ROWS = 13;
+    const GOAL_ROW = 0;
+    const START_ROW = 12;
+    const WATER_ROWS = [1, 2, 3, 4, 5];
+    const SAFE_ROWS = [6, 12];
+    const ROAD_ROWS = [7, 8, 9, 10, 11];
+    const NEST_COLS = [1, 3, 5, 7, 9];
+    const TIME_MAX = 30 * 60; // 30 segundos (a 60 fps)
+
+    let cellW = 60;
+    let cellH = 40;
+
     // Variables globales
     let score = 0;
     let level = 1;
     let frameCount = 0;
     let speedMultiplier = 1;
-    let lastShotFrame = 0;
-    
+    let lives = 3;
+    let timeLeft = TIME_MAX;
+    let nests = [false, false, false, false, false];
+    let maxRowReached = START_ROW;
+
     // Sistema de Audio Web (Web Audio API)
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     const audioCtx = new AudioContext();
@@ -28,28 +49,28 @@ document.addEventListener('DOMContentLoaded', () => {
         if (audioCtx.state === 'suspended') {
             audioCtx.resume();
         }
-        
+
         const osc = audioCtx.createOscillator();
         const gainNode = audioCtx.createGain();
-        
+
         osc.connect(gainNode);
         gainNode.connect(audioCtx.destination);
-        
-        // Agregar un pequeño delay (0.02s) es clave en iOS Safari para que no se salte el sonido si el hilo principal está ocupado
-        const now = audioCtx.currentTime + 0.02; 
-        
+
+        // Delay de 0.02s clave en iOS Safari
+        const now = audioCtx.currentTime + 0.02;
+
         switch (type) {
-            case 'shoot':
+            case 'hop':
                 osc.type = 'square';
-                osc.frequency.setValueAtTime(880, now);
-                osc.frequency.exponentialRampToValueAtTime(110, now + 0.1);
-                gainNode.gain.setValueAtTime(0.1, now);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.linearRampToValueAtTime(780, now + 0.06);
+                gainNode.gain.setValueAtTime(0.08, now);
+                gainNode.gain.linearRampToValueAtTime(0.001, now + 0.07);
                 osc.start(now);
-                osc.stop(now + 0.1);
+                osc.stop(now + 0.07);
                 break;
             case 'collect':
-                osc.type = 'triangle'; // Triangle se escucha mucho mejor que Sine en bocinas de celular
+                osc.type = 'triangle';
                 osc.frequency.setValueAtTime(440, now);
                 osc.frequency.linearRampToValueAtTime(880, now + 0.1);
                 gainNode.gain.setValueAtTime(0.1, now);
@@ -57,23 +78,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 osc.start(now);
                 osc.stop(now + 0.1);
                 break;
+            case 'goal':
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(523.25, now);      // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.09); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.18); // G5
+                osc.frequency.setValueAtTime(1046.5, now + 0.27); // C6
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.linearRampToValueAtTime(0.001, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+                break;
+            case 'splash':
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(60, now + 0.35);
+                gainNode.gain.setValueAtTime(0.13, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.35);
+                break;
             case 'hit':
                 osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(100, now);
-                osc.frequency.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(30, now + 0.25);
                 gainNode.gain.setValueAtTime(0.15, now);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
                 osc.start(now);
-                osc.stop(now + 0.2);
+                osc.stop(now + 0.25);
                 break;
             case 'levelUp':
                 osc.type = 'square';
                 osc.frequency.setValueAtTime(440, now);
                 osc.frequency.setValueAtTime(554.37, now + 0.1); // C#
                 osc.frequency.setValueAtTime(659.25, now + 0.2); // E
-                osc.frequency.setValueAtTime(880, now + 0.3); // A
+                osc.frequency.setValueAtTime(880, now + 0.3);    // A
                 gainNode.gain.setValueAtTime(0.1, now);
-                gainNode.gain.linearRampToValueAtTime(0, now + 0.4);
+                gainNode.gain.linearRampToValueAtTime(0.001, now + 0.4);
                 osc.start(now);
                 osc.stop(now + 0.4);
                 break;
@@ -82,7 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 osc.frequency.setValueAtTime(300, now);
                 osc.frequency.linearRampToValueAtTime(50, now + 0.5);
                 gainNode.gain.setValueAtTime(0.15, now);
-                gainNode.gain.linearRampToValueAtTime(0, now + 0.5);
+                gainNode.gain.linearRampToValueAtTime(0.001, now + 0.5);
                 osc.start(now);
                 osc.stop(now + 0.5);
                 break;
@@ -91,7 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 osc.frequency.setValueAtTime(220, now);
                 osc.frequency.linearRampToValueAtTime(880, now + 0.3);
                 gainNode.gain.setValueAtTime(0.1, now);
-                gainNode.gain.linearRampToValueAtTime(0, now + 0.3);
+                gainNode.gain.linearRampToValueAtTime(0.001, now + 0.3);
                 osc.start(now);
                 osc.stop(now + 0.3);
                 break;
@@ -100,228 +141,275 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Cargar imagen del jugador (Rana KABATA)
     const playerImg = new Image();
-    playerImg.src = 'assets/rana juego.webp'; // Rana KABATA (antes: nave)
+    playerImg.src = 'assets/rana juego.webp';
 
-    // Nave Player ampliada
-    const player = {
+    // Rana (grid Frogger)
+    const frog = {
         x: 0,
         y: 0,
-        width: 72,  // Más grande
-        height: 72, // Más grande
-        speed: 8,
-        vx: 0,
-        vy: 0,
-        color: '#8cc63f'
+        row: START_ROW,
+        size: 40,
+        color: '#8cc63f',
+        hopping: false,
+        hopT: 0,
+        hopDur: 9,
+        fromX: 0, fromY: 0,
+        toX: 0, toY: 0,
+        toRow: START_ROW
     };
 
     // Entidades
-    let collectibles = [];
-    let hazards = [];
+    let lanes = [];      // carriles (agua/carretera) con plataformas y obstáculos
+    let flowers = [];    // bio-energía (bonus)
     let stars = [];
-    let projectiles = [];
-    let actionLog = []; // Anti-Cheat Shield
+    let actionLog = [];
 
     // Auto-Ajuste del Canvas
     function resize() {
         const wrapper = document.getElementById('game-wrapper');
         canvas.width = wrapper.clientWidth;
         canvas.height = wrapper.clientHeight;
-        if(player.y > canvas.height) player.y = canvas.height - 80;
+        cellW = canvas.width / COLS;
+        cellH = canvas.height / ROWS;
+        frog.size = Math.min(cellW, cellH) * 0.92;
+        if (lanes.length) buildLanes();
+        snapFrog();
     }
     window.addEventListener('resize', resize);
 
-    // Controles de teclado omnidireccionales + Disparo
-    const keys = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false, Space: false };
-    window.addEventListener('keydown', e => {
-        if(e.code === 'ArrowLeft') keys.ArrowLeft = true;
-        if(e.code === 'ArrowRight') keys.ArrowRight = true;
-        if(e.code === 'ArrowUp') keys.ArrowUp = true;
-        if(e.code === 'ArrowDown') keys.ArrowDown = true;
-        if(e.code === 'Space') keys.Space = true;
-    });
-    window.addEventListener('keyup', e => {
-        if(e.code === 'ArrowLeft') keys.ArrowLeft = false;
-        if(e.code === 'ArrowRight') keys.ArrowRight = false;
-        if(e.code === 'ArrowUp') keys.ArrowUp = false;
-        if(e.code === 'ArrowDown') keys.ArrowDown = false;
-        if(e.code === 'Space') keys.Space = false;
-    });
+    function rowY(row) { return (row + 0.5) * cellH; }
+    function colX(col) { return (col + 0.5) * cellW; }
 
-    // Controles Touch (Movimiento omnidireccional y disparo automático)
-    let isTouching = false;
-    canvas.addEventListener('touchstart', e => {
-        if(!isPlaying) return;
-        e.preventDefault();
-        isTouching = true;
-        updateTouchPos(e);
-        actionLog.push({ t: 'T_START', timestamp: Date.now() });
-    }, {passive: false});
-    
-    canvas.addEventListener('touchmove', e => {
-        if(!isPlaying) return;
-        e.preventDefault();
-        updateTouchPos(e);
-        actionLog.push({ t: 'T_MOVE', timestamp: Date.now() });
-    }, {passive: false});
-    
-    canvas.addEventListener('touchend', e => {
-        isTouching = false;
-    });
-
-    function updateTouchPos(e) {
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        player.x = (e.touches[0].clientX - rect.left) * scaleX;
-        // Ajustamos la posicion en Y un poco mas arriba del dedo para no tapar la nave
-        player.y = (e.touches[0].clientY - rect.top) * scaleY - 40; 
-    }
-
-    // Dibujar Nave (Logo)
-    function drawPlayer(x, y, w, h) {
-        ctx.save();
-        ctx.translate(x, y);
-        
-        // Sombra/Brillo tipo neon
-        ctx.shadowColor = player.color;
-        ctx.shadowBlur = 20;
-        
-        // Dibujar imagen
-        if(playerImg.complete && playerImg.naturalWidth !== 0) {
-            ctx.drawImage(playerImg, -w/2, -h/2, w, h);
-        } else {
-            // Fallback
-            ctx.fillStyle = player.color;
-            ctx.beginPath();
-            ctx.arc(0,0, w/2, 0, Math.PI*2);
-            ctx.fill();
+    function snapFrog() {
+        if (frog.hopping) {
+            frog.hopping = false;
+            frog.row = frog.toRow;
         }
-        ctx.restore();
+        const col = Math.max(0, Math.min(COLS - 1, Math.floor(frog.x / cellW)));
+        frog.x = colX(col);
+        frog.y = rowY(frog.row);
+        frog.fromX = frog.toX = frog.x;
+        frog.fromY = frog.toY = frog.y;
     }
 
-    // Sistema de disparo
-    function shoot() {
-        if (level < 3) return; // Restringir hasta nivel 3
-        
-        // Limitar la cadencia de fuego
-        if (frameCount - lastShotFrame > 12) {
-            playSFX('shoot');
-            actionLog.push({ t: 'SHOOT', timestamp: Date.now() });
-            projectiles.push({
-                x: player.x,
-                y: player.y - player.height/2,
-                radius: 4,
-                speed: 15,
-                color: '#c8f060' // Lima brillante
-            });
-            lastShotFrame = frameCount;
-        }
+    function resetFrog() {
+        frog.row = START_ROW;
+        frog.x = colX(Math.floor(COLS / 2));
+        frog.y = rowY(START_ROW);
+        frog.hopping = false;
+        frog.fromX = frog.toX = frog.x;
+        frog.fromY = frog.toY = frog.y;
+        frog.toRow = START_ROW;
+        timeLeft = TIME_MAX;
+        maxRowReached = START_ROW;
     }
 
-    function drawProjectiles() {
-        projectiles.forEach(p => {
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-            ctx.fillStyle = p.color;
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 10;
-            ctx.fill();
-            ctx.restore();
+    /* ── Construcción de carriles ─────────────── */
+    function buildLanes() {
+        lanes = [];
+        const base = cellH / 22; // velocidad base en px/frame
+
+        WATER_ROWS.forEach((row, i) => {
+            const dir = i % 2 === 0 ? 1 : -1;
+            const speed = base * (0.7 + i * 0.12) * speedMultiplier;
+            const gap = cellW * (2.4 + Math.random() * 1.4);
+            const items = [];
+            let x = Math.random() * cellW;
+            while (x < canvas.width + cellW * 3) {
+                const w = cellW * (2.0 + Math.random() * 1.4);
+                items.push({ x, w });
+                x += w + gap;
+            }
+            lanes.push({ row, type: 'water', dir, speed, items, gap });
+        });
+
+        ROAD_ROWS.forEach((row, i) => {
+            const dir = i % 2 === 0 ? -1 : 1;
+            const speed = base * (1.0 + i * 0.16) * speedMultiplier;
+            const gap = cellW * (2.8 + Math.random() * 2.2);
+            const items = [];
+            let x = Math.random() * cellW * 2;
+            while (x < canvas.width + cellW * 3) {
+                const w = cellW * (0.9 + Math.random() * 0.9);
+                items.push({ x, w });
+                x += w + gap;
+            }
+            lanes.push({ row, type: 'road', dir, speed, items, gap });
         });
     }
 
-    // Dibujar Recolectables (Círculo verde con flor/corazón rojo en el centro que crece)
-    function drawCollectible(x, y, r) {
-        ctx.save();
-        ctx.translate(x, y);
-        
-        // Anillo exterior verde
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.strokeStyle = '#8cc63f';
-        ctx.lineWidth = 2;
-        ctx.shadowColor = '#8cc63f';
-        ctx.shadowBlur = 10;
-        ctx.stroke();
-        
-        // Flor/Corazón rojo en el interior
-        let pulse = 1 + Math.sin(frameCount * 0.1) * 0.3; // Efecto de crecimiento (0.7 a 1.3)
-        let hr = (r * 0.35) * pulse;
-        
-        ctx.fillStyle = '#ef4444'; 
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 8;
-        
-        // Dibujar forma de pétalo/corazón
-        ctx.beginPath();
-        ctx.moveTo(0, hr/2);
-        ctx.bezierCurveTo(hr, -hr, hr*2.5, hr/2, 0, hr*1.8);
-        ctx.bezierCurveTo(-hr*2.5, hr/2, -hr, -hr, 0, hr/2);
-        ctx.fill();
-
-        ctx.restore();
+    function laneAt(row) {
+        for (let i = 0; i < lanes.length; i++) if (lanes[i].row === row) return lanes[i];
+        return null;
     }
 
-    // Dibujar Peligros (Virus rojo destructible)
-    function drawVirus(x, y, r) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.fillStyle = '#ef4444';
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 15;
-        
-        // Núcleo del virus
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Espinas
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#ef4444';
-        let numSpikes = 8;
-        for (let i = 0; i < numSpikes; i++) {
-            let angle = (i * Math.PI * 2) / numSpikes + (frameCount * 0.05); // Rotación sutil
-            let x1 = Math.cos(angle) * (r * 0.5);
-            let y1 = Math.sin(angle) * (r * 0.5);
-            let x2 = Math.cos(angle) * r;
-            let y2 = Math.sin(angle) * r;
-            
-            ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
-            
-            // Puntas de las espinas
-            ctx.beginPath();
-            ctx.arc(x2, y2, 2.5, 0, Math.PI*2);
-            ctx.fill();
+    /* ── Controles: salto por casillero ───────── */
+    window.addEventListener('keydown', e => {
+        if (!isPlaying) return;
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+        switch (e.code) {
+            case 'ArrowLeft': case 'KeyA': hop(-1, 0); break;
+            case 'ArrowRight': case 'KeyD': hop(1, 0); break;
+            case 'ArrowUp': case 'KeyW': case 'Space': hop(0, -1); break;
+            case 'ArrowDown': case 'KeyS': hop(0, 1); break;
         }
-        ctx.restore();
+    });
+
+    // Touch: deslizar para saltar / toque para elegir dirección
+    let touchStart = null;
+    canvas.addEventListener('touchstart', e => {
+        if (!isPlaying) return;
+        e.preventDefault();
+        const t = e.touches[0];
+        touchStart = { x: t.clientX, y: t.clientY };
+        actionLog.push({ t: 'T_START', timestamp: Date.now() });
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', e => {
+        if (!isPlaying || !touchStart) return;
+        e.preventDefault();
+        const t = (e.changedTouches && e.changedTouches[0]) || { clientX: touchStart.x, clientY: touchStart.y };
+        const dx = t.clientX - touchStart.x;
+        const dy = t.clientY - touchStart.y;
+        touchStart = null;
+
+        if (Math.abs(dx) > 24 || Math.abs(dy) > 24) {
+            // Deslizar
+            if (Math.abs(dx) > Math.abs(dy)) hop(Math.sign(dx), 0);
+            else hop(0, Math.sign(dy));
+        } else {
+            // Toque: saltar hacia la posición tocada
+            const rect = canvas.getBoundingClientRect();
+            const tx = (t.clientX - rect.left) * (canvas.width / rect.width);
+            const ty = (t.clientY - rect.top) * (canvas.height / rect.height);
+            const ax = tx - frog.x;
+            const ay = ty - frog.y;
+            if (Math.abs(ax) > Math.abs(ay)) hop(Math.sign(ax), 0);
+            else hop(0, Math.sign(ay));
+        }
+    }, { passive: false });
+
+    function hop(dx, dy) {
+        if (!isPlaying || frog.hopping) return;
+
+        const curCol = Math.floor(frog.x / cellW);
+        const targetCol = Math.max(0, Math.min(COLS - 1, curCol + dx));
+        const targetRow = frog.row + dy;
+        if (targetRow < GOAL_ROW || targetRow > START_ROW) return;
+        if (targetCol === curCol && targetRow === frog.row) return;
+
+        frog.hopping = true;
+        frog.hopT = 0;
+        frog.fromX = frog.x;
+        frog.fromY = frog.y;
+        frog.toX = colX(targetCol);
+        frog.toY = rowY(targetRow);
+        frog.toRow = targetRow;
+
+        playSFX('hop');
+        actionLog.push({ t: 'HOP', timestamp: Date.now() });
+    }
+
+    /* ── Lógica al aterrizar ──────────────────── */
+    function onLand() {
+        frog.x = frog.toX;
+        frog.y = frog.toY;
+        frog.row = frog.toRow;
+
+        // Meta: nido
+        if (frog.row === GOAL_ROW) {
+            // Encontrar el nido más cercano (las zonas entre nidos = pared = muerte)
+            let idx = -1, bestDist = cellW * 0.45;
+            NEST_COLS.forEach((c, i) => {
+                const d = Math.abs(frog.x - colX(c));
+                if (d < bestDist) { bestDist = d; idx = i; }
+            });
+            if (idx < 0 || nests[idx]) {
+                loseLife('hit'); // pared o nido ocupado
+                return;
+            }
+            nests[idx] = true;
+            const bonus = 100 + Math.floor(timeLeft / 60) * 10;
+            score += bonus;
+            scoreDisplay.innerText = score;
+            playSFX('goal');
+            actionLog.push({ t: 'GOAL', timestamp: Date.now() });
+
+            if (nests.every(Boolean)) {
+                // Ronda completa: subir de nivel
+                level++;
+                speedMultiplier = 1 + (level - 1) * 0.15;
+                score += 500;
+                scoreDisplay.innerText = score;
+                levelDisplay.innerText = level;
+                nests = [false, false, false, false, false];
+                buildLanes();
+                playSFX('levelUp');
+            }
+            resetFrog();
+            return;
+        }
+
+        // Avance máximo → puntos por avanzar
+        if (frog.row < maxRowReached) {
+            score += 10 * (maxRowReached - frog.row);
+            scoreDisplay.innerText = score;
+            maxRowReached = frog.row;
+        }
+
+        // Flor de bio-energía
+        for (let i = flowers.length - 1; i >= 0; i--) {
+            const f = flowers[i];
+            if (f.row === frog.row && Math.abs(f.x - frog.x) < cellW * 0.55) {
+                flowers.splice(i, 1);
+                score += 50;
+                scoreDisplay.innerText = score;
+                playSFX('collect');
+            }
+        }
+
+        // Agua: ¿hay plataforma?
+        if (WATER_ROWS.includes(frog.row)) {
+            const lane = laneAt(frog.row);
+            const onLog = lane && lane.items.some(it => frog.x >= it.x + 4 && frog.x <= it.x + it.w - 4);
+            if (!onLog) {
+                loseLife('splash');
+                return;
+            }
+        }
+    }
+
+    function loseLife(sfx) {
+        lives--;
+        if (window.__kabataDeaths) window.__kabataDeaths.push((sfx || 'hit') + '@fila' + frog.row);
+        playSFX(sfx || 'hit');
+        actionLog.push({ t: 'LIFE', timestamp: Date.now() });
+        if (lives <= 0) {
+            gameOver();
+        } else {
+            resetFrog();
+        }
     }
 
     function initGame() {
-        // Actualizar mejor marca local (KABATA)
         const hudBest = document.getElementById('hud-token-balance');
         if (hudBest) hudBest.innerText = parseInt(localStorage.getItem('kabata_best') || '0').toLocaleString('es-CR');
 
-        resize(); // Asegurar dimensiones
+        resize();
         score = 0;
         level = 1;
         speedMultiplier = 1;
         frameCount = 0;
-        collectibles = [];
-        hazards = [];
-        projectiles = [];
+        lives = 3;
+        nests = [false, false, false, false, false];
+        flowers = [];
         actionLog = [];
-        
-        // Posicionar jugador
-        player.x = canvas.width / 2;
-        player.y = canvas.height - 80;
-        
-        // Inicializar estrellas fondo
+        buildLanes();
+        resetFrog();
+
+        // Estrellas de fondo
         stars = [];
-        for(let i=0; i<120; i++) {
+        for (let i = 0; i < 120; i++) {
             stars.push({
                 x: Math.random() * canvas.width,
                 y: Math.random() * canvas.height,
@@ -332,13 +420,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         scoreDisplay.innerText = score;
         levelDisplay.innerText = level;
-        
+
         startOverlay.classList.add('hidden');
         gameOverOverlay.classList.add('hidden');
         isPlaying = true;
         playSFX('start');
-        
-        if(gameLoopId) cancelAnimationFrame(gameLoopId);
+
+        if (gameLoopId) cancelAnimationFrame(gameLoopId);
         gameLoop();
     }
 
@@ -354,248 +442,451 @@ document.addEventListener('DOMContentLoaded', () => {
         const hudBest = document.getElementById('hud-token-balance');
         if (hudBest) hudBest.innerText = Math.max(best, score).toLocaleString('es-CR');
 
-        // Anti-Cheat: Validar la partida en la Caja Negra de Vercel
         if (window.validateAndSubmitScore && score > 0) {
             window.validateAndSubmitScore(score, actionLog);
         }
     }
 
-    function update() {
-        if(!isPlaying) return;
+    /* ── Actualización ────────────────────────── */
+    function update(dtf) {
+        if (!isPlaying) return;
+        frameCount++;
 
-        // Movimiento Jugador Horizontal
-        if(keys.ArrowLeft) { player.vx = -player.speed; actionLog.push({ t: 'L', timestamp: Date.now() }); }
-        else if(keys.ArrowRight) { player.vx = player.speed; actionLog.push({ t: 'R', timestamp: Date.now() }); }
-        else player.vx = 0;
-
-        // Movimiento Jugador Vertical
-        if(keys.ArrowUp) { player.vy = -player.speed; actionLog.push({ t: 'U', timestamp: Date.now() }); }
-        else if(keys.ArrowDown) { player.vy = player.speed; actionLog.push({ t: 'D', timestamp: Date.now() }); }
-        else player.vy = 0;
-
-        player.x += player.vx;
-        player.y += player.vy;
-        
-        // Limites Pantalla
-        if(player.x < player.width/2) player.x = player.width/2;
-        if(player.x > canvas.width - player.width/2) player.x = canvas.width - player.width/2;
-        if(player.y < player.height/2) player.y = player.height/2;
-        if(player.y > canvas.height - player.height/2) player.y = canvas.height - player.height/2;
-
-        // Disparo Automático si toca pantalla o presiona Espacio
-        if (keys.Space || isTouching) {
-            shoot();
-        }
-
-        // Subir de nivel
-        if(score > level * 1000) {
-            level++;
-            levelDisplay.innerText = level;
-            speedMultiplier += 0.2;
-            playSFX('levelUp');
-        }
-
-        // Actualizar Proyectiles
-        for (let i = projectiles.length - 1; i >= 0; i--) {
-            let p = projectiles[i];
-            p.y -= p.speed; // Mover hacia arriba
-            if (p.y < -10) {
-                projectiles.splice(i, 1);
-            }
-        }
-
-        // Spawn Recolectables (Círculos verdes con flores)
-        if(frameCount % Math.max(30, 80 - level*5) === 0) {
-            collectibles.push({
-                x: Math.random() * (canvas.width - 60) + 30,
-                y: -30,
-                radius: 16,
-                speed: (Math.random() * 2 + 2.5) * speedMultiplier
-            });
-        }
-
-        // Spawn Peligros (Virus)
-        if(frameCount % Math.max(50, 100 - level*8) === 0) {
-            hazards.push({
-                x: Math.random() * (canvas.width - 60) + 30,
-                y: -30,
-                size: 26, // Equivalente al radio general
-                speed: (Math.random() * 3 + 3) * speedMultiplier,
-                hp: 1 // Vidas del virus
-            });
-        }
-
-        // Actualizar Recolectables y Colisiones
-        for(let i = collectibles.length - 1; i >= 0; i--) {
-            let c = collectibles[i];
-            c.y += c.speed;
-            
-            // Colision con Nave
-            let dx = c.x - player.x;
-            let dy = c.y - player.y;
-            let dist = Math.sqrt(dx*dx + dy*dy);
-            
-            // Usamos un radio de colisión menor para la nave, para que sea justo
-            if(dist < c.radius + (player.height * 0.4)) {
-                collectibles.splice(i, 1);
-                score += 50;
-                scoreDisplay.innerText = score;
-                playSFX('collect');
-                continue;
-            }
-
-            if(c.y > canvas.height + 40) {
-                collectibles.splice(i, 1);
-            }
-        }
-
-        // Actualizar Virus (Hazards) y Colisiones
-        for(let i = hazards.length - 1; i >= 0; i--) {
-            let h = hazards[i];
-            h.y += h.speed;
-            
-            // Colision con Proyectiles
-            let hit = false;
-            for (let j = projectiles.length - 1; j >= 0; j--) {
-                let p = projectiles[j];
-                let dxP = p.x - h.x;
-                let dyP = p.y - h.y;
-                let distP = Math.sqrt(dxP*dxP + dyP*dyP);
-                
-                if (distP < h.size + p.radius) {
-                    // Impacto de bala!
-                    projectiles.splice(j, 1);
-                    h.hp--;
-                    if (h.hp <= 0) {
-                        hazards.splice(i, 1);
-                        score += 20; // Destruir virus da puntos
-                        scoreDisplay.innerText = score;
-                        playSFX('hit');
-                        hit = true;
+        // Mover carriles
+        lanes.forEach(lane => {
+            lane.items.forEach(it => { it.x += lane.speed * lane.dir * dtf; });
+            // Wrap-around con separación correcta
+            if (lane.dir < 0) {
+                lane.items.forEach(it => {
+                    if (it.x + it.w < -cellW) {
+                        const right = Math.max(...lane.items.map(o => o.x + o.w));
+                        it.x = right + lane.gap;
                     }
-                    break;
+                });
+            } else {
+                lane.items.forEach(it => {
+                    if (it.x > canvas.width + cellW) {
+                        const left = Math.min(...lane.items.map(o => o.x));
+                        it.x = left - lane.gap - it.w;
+                    }
+                });
+            }
+        });
+
+        // Salto en curso
+        if (frog.hopping) {
+            frog.hopT += dtf;
+            if (frog.hopT >= frog.hopDur) {
+                frog.hopping = false;
+                onLand();
+                if (!isPlaying) return;
+            }
+        } else if (WATER_ROWS.includes(frog.row)) {
+            // Andar sobre plataforma
+            const lane = laneAt(frog.row);
+            if (lane) {
+                frog.x += lane.speed * lane.dir * dtf;
+                frog.fromX = frog.toX = frog.x;
+                if (frog.x < cellW * 0.3 || frog.x > canvas.width - cellW * 0.3) {
+                    loseLife('splash');
+                    if (!isPlaying) return;
                 }
             }
-            if (hit) continue;
+        }
 
-            // Colision con Nave (Game Over)
-            let dx = h.x - player.x;
-            let dy = h.y - player.y;
-            let dist = Math.sqrt(dx*dx + dy*dy);
-            
-            if(dist < (h.size * 0.8) + (player.height * 0.4)) {
-                gameOver();
-                return;
-            }
-
-            if(h.y > canvas.height + 40) {
-                hazards.splice(i, 1);
+        // Colisión con obstáculos (contaminantes)
+        if (isPlaying && ROAD_ROWS.includes(frog.row) && !frog.hopping) {
+            const lane = laneAt(frog.row);
+            if (lane) {
+                const fr = { x: frog.x - cellW * 0.3, w: cellW * 0.6, y: frog.y - cellH * 0.3, h: cellH * 0.6 };
+                for (const it of lane.items) {
+                    const ir = { x: it.x, w: it.w, y: rowY(lane.row) - cellH * 0.36, h: cellH * 0.72 };
+                    if (fr.x < ir.x + ir.w && fr.x + fr.w > ir.x) {
+                        loseLife('hit');
+                        break;
+                    }
+                }
+                if (!isPlaying) return;
             }
         }
 
-        // Movimiento Parallax de Estrellas
+        // Bonus: spawn de flores
+        if (frameCount % 480 === 0 && flowers.length < 2) {
+            const rows = [...ROAD_ROWS, 6];
+            const row = rows[Math.floor(Math.random() * rows.length)];
+            flowers.push({
+                row,
+                x: colX(Math.floor(Math.random() * COLS)),
+                radius: Math.min(cellW, cellH) * 0.32
+            });
+        }
+
+        // Temporizador por cruzada
+        timeLeft -= dtf;
+        if (timeLeft <= 0) {
+            loseLife('splash');
+            if (!isPlaying) return;
+        }
+
+        // Parallax de estrellas (suave)
         stars.forEach(s => {
-            s.y += s.speed * speedMultiplier;
-            if(s.y > canvas.height) {
+            s.y += s.speed * 0.4 * speedMultiplier;
+            if (s.y > canvas.height) {
                 s.y = 0;
                 s.x = Math.random() * canvas.width;
             }
         });
+    }
 
-        frameCount++;
+    /* ── Dibujo ───────────────────────────────── */
+    function drawPlayer(x, y, w, h) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.shadowColor = frog.color;
+        ctx.shadowBlur = 20;
+        if (playerImg.complete && playerImg.naturalWidth !== 0) {
+            // El sprite tiene padding transparente: se dibuja 2.1× para que la guaspa llene la celda
+            const s = w * 2.1;
+            ctx.drawImage(playerImg, -s / 2, -s / 2, s, s);
+        } else {
+            ctx.fillStyle = frog.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // Bio-energía (anillo verde con flor roja pulsante)
+    function drawCollectible(x, y, r) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.strokeStyle = '#8cc63f';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = '#8cc63f';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+
+        let pulse = 1 + Math.sin(frameCount * 0.1) * 0.3;
+        let hr = (r * 0.35) * pulse;
+
+        ctx.fillStyle = '#ef4444';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(0, hr / 2);
+        ctx.bezierCurveTo(hr, -hr, hr * 2.5, hr / 2, 0, hr * 1.8);
+        ctx.bezierCurveTo(-hr * 2.5, hr / 2, -hr, -hr, 0, hr / 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    // Contaminante (virus rojo) — obstáculo de carretera
+    function drawVirus(x, y, r) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = '#ef4444';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 15;
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ef4444';
+        let numSpikes = 8;
+        for (let i = 0; i < numSpikes; i++) {
+            let angle = (i * Math.PI * 2) / numSpikes + (frameCount * 0.05);
+            let x1 = Math.cos(angle) * (r * 0.5);
+            let y1 = Math.sin(angle) * (r * 0.5);
+            let x2 = Math.cos(angle) * r;
+            let y2 = Math.sin(angle) * r;
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(x2, y2, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // Plataforma de agua (guadua / hoja)
+    function drawPlatform(it, y) {
+        const h = cellH * 0.6;
+        ctx.save();
+        ctx.beginPath();
+        const r = h / 2;
+        ctx.moveTo(it.x + r, y - h / 2);
+        ctx.lineTo(it.x + it.w - r, y - h / 2);
+        ctx.quadraticCurveTo(it.x + it.w, y - h / 2, it.x + it.w, y);
+        ctx.quadraticCurveTo(it.x + it.w, y + h / 2, it.x + it.w - r, y + h / 2);
+        ctx.lineTo(it.x + r, y + h / 2);
+        ctx.quadraticCurveTo(it.x, y + h / 2, it.x, y);
+        ctx.quadraticCurveTo(it.x, y - h / 2, it.x + r, y - h / 2);
+        ctx.closePath();
+        ctx.fillStyle = '#2a1c10';
+        ctx.shadowColor = '#8cc63f';
+        ctx.shadowBlur = 8;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(140,198,63,0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Nudos de guadua
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(200,240,96,0.35)';
+        ctx.lineWidth = 1;
+        const nodes = Math.max(1, Math.floor(it.w / (cellW * 0.8)));
+        for (let i = 1; i <= nodes; i++) {
+            const nx = it.x + (it.w * i) / (nodes + 1);
+            ctx.beginPath();
+            ctx.moveTo(nx, y - h / 2 + 2);
+            ctx.lineTo(nx, y + h / 2 - 2);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawBoard() {
+        // Banda de filas
+        WATER_ROWS.forEach(row => {
+            ctx.fillStyle = 'rgba(12,36,34,0.55)';
+            ctx.fillRect(0, rowY(row) - cellH / 2, canvas.width, cellH);
+            // Ondas sutiles
+            ctx.strokeStyle = 'rgba(91,191,160,0.10)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([8, 14]);
+            ctx.beginPath();
+            ctx.moveTo(0, rowY(row) + cellH * 0.32);
+            ctx.lineTo(canvas.width, rowY(row) + cellH * 0.32);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        });
+
+        ROAD_ROWS.forEach(row => {
+            ctx.fillStyle = 'rgba(0,0,0,0.30)';
+            ctx.fillRect(0, rowY(row) - cellH / 2, canvas.width, cellH);
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([14, 18]);
+            ctx.beginPath();
+            ctx.moveTo(0, rowY(row) - cellH / 2);
+            ctx.lineTo(canvas.width, rowY(row) - cellH / 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        });
+
+        SAFE_ROWS.forEach(row => {
+            ctx.fillStyle = 'rgba(140,198,63,0.06)';
+            ctx.fillRect(0, rowY(row) - cellH / 2, canvas.width, cellH);
+            ctx.strokeStyle = 'rgba(140,198,63,0.18)';
+            ctx.setLineDash([6, 8]);
+            ctx.strokeRect(0.5, rowY(row) - cellH / 2 + 0.5, canvas.width - 1, cellH - 1);
+            ctx.setLineDash([]);
+        });
+
+        // Fila meta: 5 nidos
+        ctx.fillStyle = 'rgba(140,198,63,0.08)';
+        ctx.fillRect(0, 0, canvas.width, cellH);
+        NEST_COLS.forEach((col, i) => {
+            const x = colX(col);
+            const w = cellW * 0.78;
+            const h = cellH * 0.66;
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(x - w / 2, rowY(0) - h / 2, w, h, 6);
+            if (nests[i]) {
+                ctx.fillStyle = 'rgba(140,198,63,0.85)';
+                ctx.shadowColor = '#8cc63f';
+                ctx.shadowBlur = 16;
+                ctx.fill();
+            } else {
+                ctx.strokeStyle = 'rgba(140,198,63,0.45)';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+            ctx.restore();
+        });
+
+        // Plataformas de agua
+        lanes.forEach(lane => {
+            if (lane.type === 'water') {
+                lane.items.forEach(it => drawPlatform(it, rowY(lane.row)));
+            }
+        });
+
+        // Obstáculos de carretera
+        lanes.forEach(lane => {
+            if (lane.type === 'road') {
+                const r = Math.min(cellW, cellH) * 0.34;
+                lane.items.forEach(it => drawVirus(it.x + it.w / 2, rowY(lane.row), r));
+            }
+        });
+
+        // Flores de bio-energía
+        flowers.forEach(f => drawCollectible(f.x, rowY(f.row), f.radius));
+    }
+
+    function drawHUD() {
+        ctx.save();
+
+        // Panel traslúcido detrás del HUD
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.roundRect(10, 12, 176, 126, 10);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Puntaje
+        ctx.font = 'bold 24px "Space Grotesk", sans-serif';
+        ctx.fillStyle = '#c8f060';
+        ctx.shadowColor = '#c8f060';
+        ctx.shadowBlur = 10;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`SCORE: ${score}`, 20, 20);
+
+        ctx.font = '14px "Space Mono", monospace';
+        ctx.fillStyle = '#ccc';
+        ctx.shadowBlur = 0;
+        ctx.fillText(`CUSTODY LEVEL: ${level}`, 20, 50);
+
+        // Vidas
+        ctx.fillStyle = '#ef4444';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 8;
+        ctx.fillText('LIVES', 20, 72);
+        ctx.fillText('♥'.repeat(Math.max(0, lives)), 68, 71);
+
+        // Barra de tiempo
+        const tFrac = Math.max(0, timeLeft / TIME_MAX);
+        ctx.shadowBlur = 0;
+        ctx.font = '10px "Space Mono", monospace';
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillText('TIME', 20, 92);
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.fillRect(20, 100, 150, 6);
+        ctx.fillStyle = tFrac > 0.5 ? '#8cc63f' : (tFrac > 0.25 ? '#d4a020' : '#ef4444');
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 8;
+        ctx.fillRect(20, 100, 150 * tFrac, 6);
+
+        // Progreso de nidos
+        const filled = nests.filter(Boolean).length;
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillText('NESTS', 20, 116);
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.fillRect(20, 124, 150, 6);
+        ctx.fillStyle = '#8cc63f';
+        ctx.shadowColor = '#8cc63f';
+        ctx.shadowBlur = 8;
+        ctx.fillRect(20, 124, 150 * (filled / 5), 6);
+
+        ctx.restore();
     }
 
     function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // Dibujar estrellas
+        // Estrellas de fondo
         ctx.fillStyle = 'rgba(255,255,255,0.4)';
         stars.forEach(s => {
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+            ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
             ctx.fill();
         });
 
-        if(isPlaying) {
-            // Dibujar Nave
-            drawPlayer(player.x, player.y, player.width, player.height);
-            
-            // Dibujar Balas
-            drawProjectiles();
+        if (!canvas.width) return;
 
-            // Dibujar Recolectables (Flores)
-            collectibles.forEach(c => {
-                drawCollectible(c.x, c.y, c.radius);
-            });
+        drawBoard();
 
-            // Dibujar Virus
-            hazards.forEach(h => {
-                drawVirus(h.x, h.y, h.size);
-            });
-            
-            // Dibujar Marcador HUD in-game
-            ctx.save();
-            ctx.font = 'bold 24px "Space Grotesk", sans-serif';
-            ctx.fillStyle = '#c8f060';
-            ctx.shadowColor = '#c8f060';
-            ctx.shadowBlur = 10;
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'top';
-            // Utilizamos el mismo sistema de inglés para el marcador (SCORE, LEVEL) 
-            ctx.fillText(`SCORE: ${score}`, 20, 20);
-            
-            ctx.font = '14px "Space Mono", monospace';
-            ctx.fillStyle = '#ccc';
-            ctx.shadowBlur = 0;
-            ctx.fillText(`CUSTODY LEVEL: ${level}`, 20, 50);
-
-            if (level < 3) {
-                ctx.fillStyle = '#ef4444';
-                ctx.fillText(`WEAPONS: OFFLINE (Req. Lvl 3)`, 20, 75);
-            } else {
-                ctx.fillStyle = '#8cc63f';
-                ctx.fillText(`WEAPONS: ONLINE`, 20, 75);
-            }
-
-            // Barra de Progreso
-            let prevThreshold = (level - 1) * 1000;
-            let nextThreshold = level * 1000;
-            let currentProgress = score - prevThreshold;
-            let totalNeeded = nextThreshold - prevThreshold;
-            let progressPct = Math.max(0, Math.min(1, currentProgress / totalNeeded));
-            
-            // Dibujar fondo de barra
-            ctx.fillStyle = 'rgba(255,255,255,0.1)';
-            ctx.fillRect(20, 100, 150, 6);
-            
-            // Dibujar relleno
-            ctx.fillStyle = '#8cc63f';
-            ctx.shadowColor = '#8cc63f';
-            ctx.shadowBlur = 8;
-            ctx.fillRect(20, 100, 150 * progressPct, 6);
-            
-            ctx.restore();
+        // Rana (con arco de salto)
+        if (frog.hopping) {
+            const t = Math.min(1, frog.hopT / frog.hopDur);
+            const ease = t * t * (3 - 2 * t); // smoothstep
+            const x = frog.fromX + (frog.toX - frog.fromX) * ease;
+            const y = frog.fromY + (frog.toY - frog.fromY) * ease;
+            const arc = Math.sin(Math.PI * t) * cellH * 0.55;
+            drawPlayer(x, y - arc, frog.size, frog.size);
+        } else {
+            drawPlayer(frog.x, frog.y, frog.size, frog.size);
         }
+
+        if (isPlaying) drawHUD();
     }
 
     function gameLoop() {
-        update();
+        const now = performance.now();
+        const dt = now - (gameLoop.lastTs || now);
+        gameLoop.lastTs = now;
+        // Factor de frame (60 fps = 1) para que el tempo no dependa del FPS
+        const dtf = Math.max(0.2, Math.min(3, dt / 16.667));
+        update(dtf);
         draw();
-        if(isPlaying) {
+        if (isPlaying) {
             gameLoopId = requestAnimationFrame(gameLoop);
         }
     }
 
-    // Render Inicial
+    // Render inicial (tablero visible tras el overlay)
     resize();
+    buildLanes();
+    resetFrog();
+    stars = [];
+    for (let i = 0; i < 120; i++) {
+        stars.push({
+            x: Math.random() * (canvas.width || 800),
+            y: Math.random() * (canvas.height || 450),
+            size: Math.random() * 1.5,
+            speed: Math.random() * 0.5 + 0.1
+        });
+    }
     draw();
+
+    // Hook de depuración (solo lectura) — usado por las pruebas automatizadas
+    window.__kabataDeaths = [];
+    window.KABATA_DEBUG = {
+        // Colocar la rana en una celda (solo pruebas)
+        teleport: (row, x) => {
+            if (!isPlaying) return false;
+            frog.hopping = false;
+            frog.row = Math.max(GOAL_ROW, Math.min(START_ROW, row));
+            frog.x = x;
+            frog.y = rowY(frog.row);
+            frog.toRow = frog.row;
+            frog.fromX = frog.toX = frog.x;
+            frog.fromY = frog.toY = frog.y;
+            timeLeft = TIME_MAX;
+            return true;
+        },
+        setTime: units => { timeLeft = units; },
+        fillNest: i => { nests[i] = true; },
+        state: () => ({
+            frog: { x: frog.x, row: frog.row, hopping: frog.hopping },
+            lanes: lanes.map(l => ({ row: l.row, type: l.type, dir: l.dir, speed: l.speed, items: l.items.map(i => ({ x: i.x, w: i.w })) })),
+            nests: nests.slice(),
+            lives, score, level, timeLeft: Math.round(timeLeft / 60),
+            cellW, cellH, canvasW: canvas.width, canvasH: canvas.height,
+            isPlaying
+        })
+    };
 
     // Eventos UI
     btnStart.addEventListener('click', initGame);
-
-    btnRestart.addEventListener('click', () => {
-        initGame();
-    });
+    btnRestart.addEventListener('click', () => { initGame(); });
 
     const btnOpenInfo = document.getElementById('btn-open-info');
     const btnCloseInfo = document.getElementById('btn-close-info');
